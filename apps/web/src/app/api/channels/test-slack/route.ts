@@ -1,9 +1,11 @@
 import { AuthError, requireOwnerApiSession } from "@/lib/auth-guard";
 import { getActiveStreamContext } from "@/lib/stream-context";
 import { sendTestSlackMessage } from "@newsletter/agent/slack";
-import { getEffectiveConfig } from "@newsletter/db";
+import { acquireActionCooldownLease, getEffectiveConfig } from "@newsletter/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+
+const TEST_SLACK_COOLDOWN_MS = 15_000;
 
 const TestSlackBodySchema = z.object({
   webhookUrl: z.string().optional(),
@@ -11,7 +13,7 @@ const TestSlackBodySchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    await requireOwnerApiSession();
+    const session = await requireOwnerApiSession();
 
     const body = await request.json().catch(() => ({}));
     const parsed = TestSlackBodySchema.safeParse(body);
@@ -19,18 +21,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Invalid Slack payload." }, { status: 400 });
     }
 
-    const { activeStream } = await getActiveStreamContext();
+    const { activeStream } = await getActiveStreamContext(session);
     const config = await getEffectiveConfig(activeStream.id);
+    // Only the primary owner admin may fall back to the server-wide SLACK_WEBHOOK_URL env var.
     const targetWebhook =
       parsed.data.webhookUrl?.trim() ||
       config.slackWebhookUrl?.trim() ||
-      process.env.SLACK_WEBHOOK_URL?.trim() ||
+      (session.isOwnerAdmin ? process.env.SLACK_WEBHOOK_URL?.trim() : "") ||
       "";
 
     if (!targetWebhook) {
       return NextResponse.json(
         { ok: false, error: "No Slack webhook URL configured yet. Paste a hooks.slack.com URL first." },
         { status: 400 },
+      );
+    }
+
+    const lease = await acquireActionCooldownLease(
+      `test_slack:${session.user.id}`,
+      TEST_SLACK_COOLDOWN_MS,
+    );
+    if (!lease.acquired) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Please wait ${lease.waitSec}s before sending another Slack test.`,
+        },
+        { status: 429 },
       );
     }
 

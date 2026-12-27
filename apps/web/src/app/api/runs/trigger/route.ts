@@ -2,7 +2,11 @@ import { AuthError, requireOwnerApiSession } from "@/lib/auth-guard";
 import { CACHE_TAGS } from "@/lib/queries";
 import { getActiveStreamContext } from "@/lib/stream-context";
 import { runNewsletterPipeline } from "@newsletter/agent";
-import { assertStreamOwnership, listPipelineRuns } from "@newsletter/db";
+import {
+  acquireActionCooldownLease,
+  assertStreamOwnership,
+  listPipelineRuns,
+} from "@newsletter/db";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -37,7 +41,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Forbidden stream access." }, { status: 403 });
     }
 
-    // Server-side 60-second cooldown per stream prevents accidental double-clicks burning API quota
+    // Check recent finished runs (e.g. from CLI/GitHub Actions) before acquiring the atomic lease
     const recentRuns = await listPipelineRuns(1, streamId);
     const lastRun = recentRuns[0];
     if (lastRun) {
@@ -52,6 +56,18 @@ export async function POST(request: Request) {
           { status: 429 },
         );
       }
+    }
+
+    // Atomic distributed lease prevents concurrent requests from bypassing the 60s cooldown (TOCTOU)
+    const lease = await acquireActionCooldownLease(`trigger:${streamId}`, COOLDOWN_MS);
+    if (!lease.acquired) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Cooldown active. Please wait ${lease.waitSec}s before triggering another run.`,
+        },
+        { status: 429 },
+      );
     }
 
     const result = await runNewsletterPipeline({

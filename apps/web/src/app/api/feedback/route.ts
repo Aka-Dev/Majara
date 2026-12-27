@@ -1,7 +1,12 @@
 import { AuthError, requireOwnerApiSession } from "@/lib/auth-guard";
 import { CACHE_TAGS } from "@/lib/queries";
 import { getActiveStreamContext } from "@/lib/stream-context";
-import { assertStreamOwnership, recordPickFeedback } from "@newsletter/db";
+import {
+  assertStreamOwnership,
+  getMajaraStreamRow,
+  getPipelineRunDetail,
+  recordPickFeedback,
+} from "@newsletter/db";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -24,7 +29,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Invalid feedback payload." }, { status: 400 });
     }
 
-    const { activeStream } = await getActiveStreamContext(session);
+    const { activeStream, streams } = await getActiveStreamContext(session);
     const targetStreamId = parsed.data.streamId ?? activeStream.id;
     const ownsStream = await assertStreamOwnership(
       targetStreamId,
@@ -35,10 +40,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Forbidden stream access." }, { status: 403 });
     }
 
+    // Resolve the target stream's own avatarId (never trust the cookie's activeStream.avatarId
+    // when an explicit streamId override was passed from another tab).
+    const targetStream =
+      streams.find((s) => s.id === targetStreamId) ?? (await getMajaraStreamRow(targetStreamId));
+    if (!targetStream) {
+      return NextResponse.json({ ok: false, error: "Target stream not found." }, { status: 404 });
+    }
+
+    const run = await getPipelineRunDetail(parsed.data.runId);
+    if (run && run.streamId !== targetStreamId) {
+      return NextResponse.json(
+        { ok: false, error: "Run does not belong to the specified Majara stream." },
+        { status: 400 },
+      );
+    }
+
     await recordPickFeedback({
       userId: session.user.id,
       streamId: targetStreamId,
-      avatarId: activeStream.avatarId,
+      avatarId: targetStream.avatarId,
       runId: parsed.data.runId,
       resourceUrl: parsed.data.resourceUrl,
       resourceTitle: parsed.data.resourceTitle,

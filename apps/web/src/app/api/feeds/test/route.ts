@@ -1,9 +1,15 @@
 import { AuthError, requireOwnerApiSession } from "@/lib/auth-guard";
-import { resolveGitHubReleasesFeedUrl, resolveYouTubeFeedUrl } from "@newsletter/agent/sources";
-import { assertSafeExternalUrl } from "@newsletter/core";
+import {
+  fetchWithSafeRedirects,
+  readResponseTextWithLimit,
+  resolveGitHubReleasesFeedUrl,
+  resolveYouTubeFeedUrl,
+} from "@newsletter/agent/sources";
 import { NextResponse } from "next/server";
 import Parser from "rss-parser";
 import { z } from "zod";
+
+const MAX_FEED_BYTES = 2 * 1024 * 1024; // 2 MB cap to protect serverless memory
 
 const TestFeedBodySchema = z.object({
   url: z.string().trim().min(2),
@@ -37,16 +43,12 @@ export async function POST(request: Request) {
       suggestedName = `${gh.repoFullName} Releases`;
     }
 
-    // SSRF guard: enforce HTTPS & reject internal/private/metadata IPs (with DNS check)
-    const safeUrl = await assertSafeExternalUrl(resolvedUrl, { checkDns: true });
-
-    const response = await fetch(safeUrl, {
-      signal: AbortSignal.timeout(10_000),
-      redirect: "manual",
-      headers: {
-        "User-Agent": "majara-feed-tester/0.3",
-        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
-      },
+    // SSRF defense: validate HTTPS, DNS, every redirect hop (max 3), and 2 MB body cap
+    const { response, finalUrl } = await fetchWithSafeRedirects(resolvedUrl, {
+      timeoutMs: 10_000,
+      maxRedirects: 3,
+      checkDns: true,
+      fetchImpl: fetch,
     });
 
     if (!response.ok) {
@@ -56,14 +58,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const xml = await response.text();
+    const xml = await readResponseTextWithLimit(response, MAX_FEED_BYTES);
     const feed = await parser.parseString(xml);
     const firstItem = feed.items[0];
 
     return NextResponse.json({
       ok: true,
-      resolvedUrl,
-      feedTitle: suggestedName ?? feed.title ?? safeUrl.hostname,
+      resolvedUrl: finalUrl.toString(),
+      feedTitle: suggestedName ?? feed.title ?? finalUrl.hostname,
       itemCount: feed.items.length,
       latestTitle: firstItem?.title ?? null,
     });

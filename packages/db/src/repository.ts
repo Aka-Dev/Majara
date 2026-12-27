@@ -1110,3 +1110,51 @@ export async function getLatestDigest(
     .limit(1);
   return rows[0]?.digest ?? null;
 }
+
+export interface CooldownLeaseResult {
+  acquired: boolean;
+  waitSec: number;
+}
+
+/**
+ * Atomic, distributed cooldown lease backed by Neon Postgres (`app_config`).
+ * Eliminates TOCTOU race conditions when concurrent serverless requests arrive simultaneously.
+ */
+export async function acquireActionCooldownLease(
+  leaseKey: string,
+  cooldownMs: number,
+): Promise<CooldownLeaseResult> {
+  const db = getDb();
+  const key = `lease:${leaseKey}`;
+  const cooldownSec = Math.max(1, Math.ceil(cooldownMs / 1000));
+
+  const acquiredRows = await db
+    .insert(appConfig)
+    .values({
+      key,
+      value: { cooldownMs },
+      updatedAt: sql`now()`,
+    })
+    .onConflictDoUpdate({
+      target: appConfig.key,
+      set: {
+        value: { cooldownMs },
+        updatedAt: sql`now()`,
+      },
+      setWhere: sql`${appConfig.updatedAt} <= now() - (${cooldownSec} * interval '1 second')`,
+    })
+    .returning({ updatedAt: appConfig.updatedAt });
+
+  if (acquiredRows.length > 0) {
+    return { acquired: true, waitSec: 0 };
+  }
+
+  const existing = await db
+    .select({ updatedAt: appConfig.updatedAt })
+    .from(appConfig)
+    .where(eq(appConfig.key, key))
+    .limit(1);
+  const elapsedMs = existing[0] ? Math.max(0, Date.now() - existing[0].updatedAt.getTime()) : 0;
+  const waitSec = Math.max(1, Math.ceil((cooldownMs - elapsedMs) / 1000));
+  return { acquired: false, waitSec };
+}

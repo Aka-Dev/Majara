@@ -96,9 +96,11 @@ export function runStaticReviewChecks(files: FileSnapshot[]): ReviewFinding[] {
       }
     }
 
-    // 3. Unsafe redirect: "follow" in scraping/feed fetching code
+    // 3. Unsafe redirect: "follow" or unbounded response.text() in scraping/feed fetching code
     if (
-      (normalizedPath.includes("scraper.ts") || normalizedPath.includes("sources/rss.ts")) &&
+      (normalizedPath.includes("scraper.ts") ||
+        normalizedPath.includes("sources/rss.ts") ||
+        normalizedPath.includes("api/feeds/test/route.ts")) &&
       !normalizedPath.endsWith(".test.ts")
     ) {
       const lineIdx = lines.findIndex((l) => /redirect\s*:\s*["']follow["']/.test(l));
@@ -110,8 +112,23 @@ export function runStaticReviewChecks(files: FileSnapshot[]): ReviewFinding[] {
           line: lineIdx + 1,
           title: "Unsafe automatic redirect following on external URL fetch",
           issue: `Using redirect: "follow" can bypass initial SSRF checks if a remote host redirects to a private IP or localhost.`,
-          suggestion: `Use redirect: "manual" and validate every Location hop via assertSafeExternalUrl(..., { checkDns: true }).`,
+          suggestion: `Use fetchWithSafeRedirects(...) so every Location hop is validated via assertSafeExternalUrl(..., { checkDns: true }).`,
         });
+      }
+
+      if (normalizedPath.includes("api/feeds/test/route.ts")) {
+        const unboundedIdx = lines.findIndex((l) => /\bresponse\.text\(\)/.test(l));
+        if (unboundedIdx !== -1) {
+          findings.push({
+            severity: "HIGH",
+            category: "security",
+            file: normalizedPath,
+            line: unboundedIdx + 1,
+            title: "Unbounded response.text() read on external feed fetch",
+            issue: "Reading an external HTTP response without a byte cap can exhaust serverless function memory (OOM DoS).",
+            suggestion: "Use readResponseTextWithLimit(response, MAX_FEED_BYTES) instead of response.text().",
+          });
+        }
       }
     }
 

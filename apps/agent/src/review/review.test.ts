@@ -40,15 +40,21 @@ describe("runStaticReviewChecks", () => {
     assert.equal(authRoute.length, 0);
   });
 
-  it("flags unsafe redirect: follow in scraper.ts", () => {
+  it("flags unsafe redirect: follow in scraper.ts and unbounded response.text() in feed tester", () => {
     const findings = runStaticReviewChecks([
       {
         path: "apps/agent/src/scraper.ts",
         content: `fetch(url, { redirect: "follow" });`,
       },
+      {
+        path: "apps/web/src/app/api/feeds/test/route.ts",
+        content: `import { requireOwnerApiSession } from "@/lib/auth-guard";\nexport async function POST() {\n  await requireOwnerApiSession();\n  const xml = await response.text();\n  return Response.json({ xml });\n}`,
+      },
     ]);
-    assert.equal(findings.length, 1);
+    assert.equal(findings.length, 2);
     assert.equal(findings[0]?.severity, "HIGH");
+    assert.equal(findings[1]?.severity, "HIGH");
+    assert.match(findings[1]?.title ?? "", /Unbounded response\.text/);
   });
 
   it("formats review reports to Markdown and evaluates failOn thresholds", () => {
