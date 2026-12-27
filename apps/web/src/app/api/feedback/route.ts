@@ -1,0 +1,66 @@
+import { AuthError, requireOwnerApiSession } from "@/lib/auth-guard";
+import { CACHE_TAGS } from "@/lib/queries";
+import { getActiveStreamContext } from "@/lib/stream-context";
+import { assertStreamOwnership, recordPickFeedback } from "@newsletter/db";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+
+const FeedbackBodySchema = z.object({
+  runId: z.string().min(1),
+  resourceUrl: z.url(),
+  resourceTitle: z.string().min(1).max(300),
+  vote: z.enum(["up", "down"]),
+  note: z.string().max(180).optional(),
+  streamId: z.string().min(1).optional(),
+});
+
+export async function POST(request: Request) {
+  try {
+    const session = await requireOwnerApiSession();
+    const body = await request.json().catch(() => ({}));
+    const parsed = FeedbackBodySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: "Invalid feedback payload." }, { status: 400 });
+    }
+
+    const { activeStream } = await getActiveStreamContext(session);
+    const targetStreamId = parsed.data.streamId ?? activeStream.id;
+    const ownsStream = await assertStreamOwnership(
+      targetStreamId,
+      session.user.id,
+      session.isOwnerAdmin,
+    );
+    if (!ownsStream) {
+      return NextResponse.json({ ok: false, error: "Forbidden stream access." }, { status: 403 });
+    }
+
+    await recordPickFeedback({
+      userId: session.user.id,
+      streamId: targetStreamId,
+      avatarId: activeStream.avatarId,
+      runId: parsed.data.runId,
+      resourceUrl: parsed.data.resourceUrl,
+      resourceTitle: parsed.data.resourceTitle,
+      vote: parsed.data.vote,
+      note: parsed.data.note,
+    });
+
+    revalidateTag(CACHE_TAGS.config);
+    revalidatePath("/avatar");
+
+    return NextResponse.json({
+      ok: true,
+      message:
+        parsed.data.vote === "up"
+          ? "Saved 👍 — your Avatar will boost similar items."
+          : "Saved 👎 — your Avatar will down-rank similar items.",
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
+    }
+    const message = error instanceof Error ? error.message : "Failed to save feedback.";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}

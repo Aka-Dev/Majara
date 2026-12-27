@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "lookbackDays": 7,
+  "topics": [
+    "AI Agents & LLM Engineering",
+    "React & Frontend Architecture",
+    "Next.js, Vercel & Modern Web Infrastructure",
+    "TypeScript & Developer Tooling",
+    "Software Engineering Post-Mortems & Patterns"
+  ],
+  "excludedTopics": [
+    "Crypto / Web3 hype",
+    "Generic corporate PR announcements",
+    "Hiring posts / Show HN spam without technical substance"
+  ],
+  "hackerNews": {
+    "enabled": true,
+    "endpoint": "topstories",
+    "maxItems": 40,
+    "minScore": 80
+  },
+  "rssFeeds": [
+    {
+      "id": "react-blog",
+      "name": "React Official Blog",
+      "url": "https://react.dev/rss.xml",
+      "type": "article",
+      "enabled": true
+    },
+    {
+      "id": "vercel-blog",
+      "name": "Vercel Blog",
+      "url": "https://vercel.com/atom",
+      "type": "article",
+      "enabled": true
+    },
+    {
+      "id": "langchain-blog",
+      "name": "LangChain Blog",
+      "url": "https://www.langchain.com/blog/rss.xml",
+      "type": "article",
+      "enabled": true
+    },
+    {
+      "id": "huggingface-blog",
+      "name": "Hugging Face Blog",
+      "url": "https://huggingface.co/blog/feed.xml",
+      "type": "article",
+      "enabled": true
+    },
+    {
+      "id": "simon-willison",
+      "name": "Simon Willison's Weblog",
+      "url": "https://simonwillison.net/atom/everything/",
+      "type": "article",
+      "enabled": true
+    },
+    {
+      "id": "latent-space",
+      "name": "Latent Space (AI Engineer Podcast)",
+      "url": "https://www.latent.space/feed",
+      "type": "podcast",
+      "enabled": true
+    },
+    {
+      "id": "syntax-fm",
+      "name": "Syntax.fm Podcast",
+      "url": "https://feed.syntax.fm/",
+      "type": "podcast",
+      "enabled": true
+    }
+  ]
+}

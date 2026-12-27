@@ -1,0 +1,28 @@
+{
+  "name": "ai-weekly-newsletter",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Monorepo for the AI Weekly Newsletter agent, Neon Postgres DB, shared core, and Next.js Admin UI",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@newsletter/web",
+    "build:web": "npm run build --workspace=@newsletter/web",
+    "agent:start": "npm run start --workspace=@newsletter/agent",
+    "agent:preview": "npm run preview --workspace=@newsletter/agent",
+    "agent:check-schedule": "npm run check-schedule --workspace=@newsletter/agent",
+    "agent:eval": "npm run eval --workspace=@newsletter/agent",
+    "agent:review": "npm run review --workspace=@newsletter/agent --",
+    "agent:telegram-id": "npm run telegram-id --workspace=@newsletter/agent",
+    "db:generate": "npm run db:generate --workspace=@newsletter/db",
+    "db:migrate": "npm run db:migrate --workspace=@newsletter/db",
+    "db:push": "npm run db:push --workspace=@newsletter/db",
+    "db:seed": "npm run db:seed --workspace=@newsletter/db",
+    "build": "npm run build --workspace=@newsletter/core && npm run build --workspace=@newsletter/db && npm run build --workspace=@newsletter/agent && npm run build --workspace=@newsletter/web",
+    "typecheck": "npm run typecheck --workspace=@newsletter/core && npm run typecheck --workspace=@newsletter/db && npm run typecheck --workspace=@newsletter/agent && npm run typecheck --workspace=@newsletter/web",
+    "test": "npm run test --workspace=@newsletter/core && npm run test --workspace=@newsletter/agent"
+  }
+}

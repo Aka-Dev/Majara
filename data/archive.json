@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "normalizedUrl": "https://vercel.com/blog/building-vgpu-a-webgpu-library-designed-by-and-for-agents",
+      "originalUrl": "https://vercel.com/blog/building-vgpu-a-webgpu-library-designed-by-and-for-agents",
+      "title": "Building vgpu, a WebGPU library designed by and for agents",
+      "sourceName": "Vercel Blog",
+      "sentAt": "2026-12-25T13:54:59.945Z"
+    },
+    {
+      "normalizedUrl": "https://langchain.com/blog/how-we-built-raven-1-million-token-trajectories",
+      "originalUrl": "https://www.langchain.com/blog/how-we-built-raven-1-million-token-trajectories",
+      "title": "How we built raven-1 to evaluate million-token agent trajectories",
+      "sourceName": "LangChain Blog",
+      "sentAt": "2026-12-25T13:54:59.945Z"
+    },
+    {
+      "normalizedUrl": "https://langchain.com/blog/how-we-optimized-browser-use-for-deep-agents",
+      "originalUrl": "https://www.langchain.com/blog/how-we-optimized-browser-use-for-deep-agents",
+      "title": "How We Optimized Browser Use for Deep Agents",
+      "sourceName": "LangChain Blog",
+      "sentAt": "2026-12-25T13:54:59.945Z"
+    },
+    {
+      "normalizedUrl": "https://vercel.com/blog/nitro-v3-on-vercel",
+      "originalUrl": "https://vercel.com/blog/nitro-v3-on-vercel",
+      "title": "Nitro v3 on Vercel",
+      "sourceName": "Vercel Blog",
+      "sentAt": "2026-12-25T13:54:59.945Z"
+    },
+    {
+      "normalizedUrl": "https://langchain.com/blog/machine-learning-eval-scores",
+      "originalUrl": "https://www.langchain.com/blog/machine-learning-eval-scores",
+      "title": "What classic machine learning finds in your eval scores",
+      "sourceName": "LangChain Blog",
+      "sentAt": "2026-12-25T13:54:59.945Z"
+    }
+  ]
+}

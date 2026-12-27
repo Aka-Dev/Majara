@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "triageTopN": 10,
+  "finalTopCount": 5,
+  "minScoreToInclude": 65,
+  "criteria": [
+    {
+      "id": "relevance",
+      "name": "Topic Relevance",
+      "weight": 35,
+      "description": "Directly covers the target topics (AI Agents/LLMs, React, Next.js/Vercel, TypeScript, core engineering patterns)."
+    },
+    {
+      "id": "depth",
+      "name": "Depth & Actionability",
+      "weight": 35,
+      "description": "Provides concrete engineering patterns, architecture breakdowns, benchmarks, or post-mortems. Penalize shallow listicles, hype, or pure marketing fluff."
+    },
+    {
+      "id": "novelty",
+      "name": "Novelty & Signal",
+      "weight": 20,
+      "description": "Introduces a notable release, new paradigm, or demonstrates strong community engagement (e.g., high Hacker News points/discussion)."
+    },
+    {
+      "id": "sourceQuality",
+      "name": "Source Quality",
+      "weight": 10,
+      "description": "Primary source (official engineering blog, original author deep-dive, or substantive podcast) over secondary news rewrites."
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": "@newsletter/agent",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/pipeline.js",
+  "types": "./dist/pipeline.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/pipeline.d.ts",
+      "import": "./dist/pipeline.js"
+    },
+    "./telegram": {
+      "types": "./dist/delivery/telegram.d.ts",
+      "import": "./dist/delivery/telegram.js"
+    },
+    "./resend": {
+      "types": "./dist/delivery/resend.d.ts",
+      "import": "./dist/delivery/resend.js"
+    },
+    "./avatar": {
+      "types": "./dist/agent/avatar-builder.d.ts",
+      "import": "./dist/agent/avatar-builder.js"
+    },
+    "./slack": {
+      "types": "./dist/delivery/slack.d.ts",
+      "import": "./dist/delivery/slack.js"
+    },
+    "./sources": {
+      "types": "./dist/sources/resolvers.d.ts",
+      "import": "./dist/sources/resolvers.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "start": "tsx src/index.ts",
+    "preview": "tsx src/index.ts --dry-run",
+    "check-schedule": "tsx src/index.ts --check-schedule",
+    "eval": "tsx src/evals/run-evals.ts",
+    "review": "tsx src/review/run-review.ts",
+    "telegram-id": "tsx src/scripts/get-telegram-chat-id.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@langfuse/otel": "^6.2.0",
+    "@langfuse/tracing": "^6.2.0",
+    "@mozilla/readability": "^0.6.0",
+    "@newsletter/core": "*",
+    "@newsletter/db": "*",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/sdk-trace-node": "^2.12.2",
+    "dotenv": "^16.4.7",
+    "jsdom": "^26.0.0",
+    "nodemailer": "^7.0.0",
+    "rss-parser": "^3.13.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^22.0.0",
+    "@types/nodemailer": "^6.4.17"
+  }
+}
