@@ -221,8 +221,8 @@ export function AppShell({
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
               active
-                ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                ? "bg-majara-ink text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-majara-ink",
               isPending && "opacity-90",
             )}
           >
@@ -236,12 +236,16 @@ export function AppShell({
 
   const brandBlock = (
     <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-indigo-400 shrink-0">
-        <Sparkles className="h-4 w-4" />
-      </div>
+      <img
+        src="/majara-logo.png"
+        alt="Majara logo"
+        width={34}
+        height={34}
+        className="h-8.5 w-8.5 rounded-lg object-cover shadow-xs ring-1 ring-majara-ink/10 shrink-0"
+      />
       <div className="min-w-0 leading-tight">
-        <span className="font-bold text-slate-900 block truncate">Majara</span>
-        <span className="text-[11px] font-medium text-slate-500 block">ماجَرى</span>
+        <span className="font-bold text-majara-ink block truncate">Majara</span>
+        <span className="text-[11px] font-medium text-majara-teal block">ماجَرى</span>
       </div>
     </div>
   );

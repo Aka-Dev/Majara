@@ -1,10 +1,30 @@
 @import "tailwindcss";
 
+@theme {
+  --color-majara-ink: #0b132b;
+  --color-majara-ink-soft: #1c2541;
+  --color-majara-indigo: #4f46e5;
+  --color-majara-indigo-light: #6366f1;
+  --color-majara-teal: #0ea5a4;
+  --color-majara-teal-light: #14b8a6;
+  --color-majara-amber: #f59e0b;
+  --color-majara-canvas: #f8fafc;
+}
+
 :root {
   color-scheme: light;
+  --majara-ink: #0b132b;
+  --majara-indigo: #4f46e5;
+  --majara-teal: #0ea5a4;
+  --majara-amber: #f59e0b;
 }
 
 body {
   background-color: #f8fafc;
-  color: #0f172a;
+  color: #0b132b;
+}
+
+::selection {
+  background-color: rgba(79, 70, 229, 0.16);
+  color: #0b132b;
 }
