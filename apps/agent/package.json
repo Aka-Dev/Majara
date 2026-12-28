@@ -28,6 +28,10 @@
     "./sources": {
       "types": "./dist/sources/resolvers.d.ts",
       "import": "./dist/sources/resolvers.js"
+    },
+    "./scheduler": {
+      "types": "./dist/scheduler.d.ts",
+      "import": "./dist/scheduler.js"
     }
   },
   "scripts": {

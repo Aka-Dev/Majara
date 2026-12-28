@@ -77,13 +77,18 @@ export function runStaticReviewChecks(files: FileSnapshot[]): ReviewFinding[] {
       }
     }
 
-    // 2. API route handlers under apps/web/src/app/api (excluding /api/auth/) missing requireOwnerApiSession
+    // 2. API route handlers under apps/web/src/app/api (excluding /api/auth/ and private handleSchedule functions)
     if (
       normalizedPath.startsWith("apps/web/src/app/api/") &&
       normalizedPath.endsWith("/route.ts") &&
       !normalizedPath.includes("/api/auth/")
     ) {
-      if (!file.content.includes("requireOwnerApiSession")) {
+      const isPrivateScheduleRoute =
+        normalizedPath.includes("/api/schedules/") &&
+        file.content.includes("@vercel/schedules") &&
+        file.content.includes("handleSchedule");
+
+      if (!isPrivateScheduleRoute && !file.content.includes("requireOwnerApiSession")) {
         findings.push({
           severity: "CRITICAL",
           category: "security",

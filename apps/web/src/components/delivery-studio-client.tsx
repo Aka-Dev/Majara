@@ -50,6 +50,8 @@ const TIMEZONES = [
   "Asia/Tokyo",
 ];
 
+const MINUTE_OPTIONS = [0, 15, 30, 45] as const;
+
 const ACCENT_PRESETS = ["#4f46e5", "#059669", "#0f172a", "#2563eb", "#e11d48", "#d97706"];
 
 interface DeliveryStudioClientProps {
@@ -80,7 +82,7 @@ export function DeliveryStudioClient({
   const [channels, setChannels] = useState<ChannelsConfig>(initialChannels);
   const [schedule, setSchedule] = useState<ScheduleConfig>(() => ({
     ...initialSchedule,
-    minute: initialSchedule.minute ?? 0,
+    minute: Math.floor((initialSchedule.minute ?? 0) / 15) * 15,
   }));
   const [design, setDesign] = useState<EmailDesignConfig>(initialDesign);
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
@@ -138,7 +140,7 @@ export function DeliveryStudioClient({
     setSavingSection(null);
     setFeedback(
       res.ok
-        ? { ok: true, text: "Schedule saved. Automated runs check every 15 minutes." }
+        ? { ok: true, text: "Schedule saved. Automated runs check every 15 minutes via Vercel Schedules." }
         : { ok: false, text: res.error || "Failed to save schedule." },
     );
     if (res.ok) router.refresh();
@@ -717,7 +719,7 @@ export function DeliveryStudioClient({
             </div>
             <div>
               <label htmlFor="schedule-minute" className="block text-xs font-medium text-slate-600 mb-1">
-                Minute (0–59)
+                Minute (15-min)
               </label>
               <select
                 id="schedule-minute"
@@ -725,7 +727,7 @@ export function DeliveryStudioClient({
                 onChange={(e) => setSchedule((p) => ({ ...p, minute: Number(e.target.value) }))}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
               >
-                {Array.from({ length: 60 }, (_, m) => (
+                {MINUTE_OPTIONS.map((m) => (
                   <option key={m} value={m}>
                     {String(m).padStart(2, "0")}
                   </option>

@@ -108,7 +108,7 @@ describe("ScheduleConfigSchema & ChannelsConfigSchema V2->V3 compatibility", () 
     assert.equal(parsed.minute, 0);
   });
 
-  it("validates minute bounds (0-59)", () => {
+  it("validates minute bounds (0-59) and normalizes to 15-minute increments", () => {
     const valid = ScheduleConfigSchema.safeParse({
       enabled: true,
       frequency: "daily",
@@ -119,6 +119,18 @@ describe("ScheduleConfigSchema & ChannelsConfigSchema V2->V3 compatibility", () 
     assert.equal(valid.success, true);
     if (valid.success) {
       assert.equal(valid.data.minute, 45);
+    }
+
+    const legacyMinute = ScheduleConfigSchema.safeParse({
+      enabled: true,
+      frequency: "daily",
+      hour: 9,
+      minute: 37,
+      timezone: "UTC",
+    });
+    assert.equal(legacyMinute.success, true);
+    if (legacyMinute.success) {
+      assert.equal(legacyMinute.data.minute, 30);
     }
 
     const tooHigh = ScheduleConfigSchema.safeParse({

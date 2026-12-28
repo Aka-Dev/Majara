@@ -1,5 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "cd ../.. && npm ci",
-  "buildCommand": "cd ../.. && npm run build"
+  "buildCommand": "cd ../.. && npm run build",
+  "functions": {
+    "src/app/api/schedules/check/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "check-schedules": {
+      "schedule": "*/15 * * * *",
+      "function": "api/schedules/check"
+    }
+  }
 }

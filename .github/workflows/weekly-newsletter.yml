@@ -1,9 +1,6 @@
 name: Weekly AI Newsletter
 
 on:
-  schedule:
-    # Runs a lightweight check every 15 minutes against the dynamic schedule stored in Neon Postgres
-    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -51,9 +48,7 @@ jobs:
           LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL }}
           DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            npm run check-schedule --workspace=@newsletter/agent
-          elif [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
             npm run preview --workspace=@newsletter/agent
           else
             npm run start --workspace=@newsletter/agent

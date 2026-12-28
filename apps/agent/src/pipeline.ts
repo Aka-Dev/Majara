@@ -85,8 +85,9 @@ export async function runNewsletterPipeline(
 ): Promise<PipelineResult> {
   const dryRun = options.dryRun ?? false;
   const isInteractive = options.triggeredBy === "web_ui";
-  const maxGeminiRetries = isInteractive ? 1 : 4;
-  const scrapeTimeoutMs = isInteractive ? 6_500 : 12_000;
+  const isVercelSchedule = options.triggeredBy === "vercel_schedule";
+  const maxGeminiRetries = isInteractive ? 1 : isVercelSchedule ? 2 : 4;
+  const scrapeTimeoutMs = isInteractive ? 6_500 : isVercelSchedule ? 10_000 : 12_000;
   const mode = dryRun ? "dry_run" : "live";
   const model = getGeminiModel();
   const tracker = new RunTracker(mode, model, createLangfuseObservers(mode));

@@ -38,6 +38,23 @@ describe("runStaticReviewChecks", () => {
       },
     ]);
     assert.equal(authRoute.length, 0);
+
+    const privateScheduleRoute = runStaticReviewChecks([
+      {
+        path: "apps/web/src/app/api/schedules/check/route.ts",
+        content: `import { handleSchedule } from "@vercel/schedules";\nexport const POST = handleSchedule(async () => {});`,
+      },
+    ]);
+    assert.equal(privateScheduleRoute.length, 0);
+
+    const unprotectedScheduleRoute = runStaticReviewChecks([
+      {
+        path: "apps/web/src/app/api/schedules/check/route.ts",
+        content: `export async function POST() { return Response.json({ ok: true }); }`,
+      },
+    ]);
+    assert.equal(unprotectedScheduleRoute.length, 1);
+    assert.equal(unprotectedScheduleRoute[0]?.severity, "CRITICAL");
   });
 
   it("flags unsafe redirect: follow in scraper.ts and unbounded response.text() in feed tester", () => {

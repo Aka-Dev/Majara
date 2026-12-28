@@ -139,6 +139,8 @@ export type ScheduleFrequency = z.infer<typeof ScheduleFrequencySchema>;
  * V3 flexible schedule configuration supporting daily, weekly, and custom-day runs.
  * Backward-compatible with V2 objects that only provide dayOfWeek.
  */
+export const SCHEDULE_MINUTE_STEPS = [0, 15, 30, 45] as const;
+
 export const ScheduleConfigSchema = z
   .object({
     enabled: z.boolean(),
@@ -156,8 +158,10 @@ export const ScheduleConfigSchema = z
         ? Array.from(new Set(val.daysOfWeek)).sort((a, b) => a - b)
         : [val.dayOfWeek];
     const primaryDay = normalizedDays[0] ?? val.dayOfWeek;
+    const normalizedMinute = Math.floor(val.minute / 15) * 15;
     return {
       ...val,
+      minute: normalizedMinute,
       dayOfWeek: primaryDay,
       daysOfWeek: normalizedDays,
     };

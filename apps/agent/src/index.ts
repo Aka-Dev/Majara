@@ -1,9 +1,9 @@
-import { DEFAULT_STREAM_ID, isScheduleDue } from "@newsletter/core";
-import { listEnabledStreamsForScheduler, markScheduledRun } from "@newsletter/db";
+import { DEFAULT_STREAM_ID } from "@newsletter/core";
 import dotenv from "dotenv";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { runNewsletterPipeline } from "./pipeline.js";
+import { runScheduledChecks } from "./scheduler.js";
 
 // Load repo-root .env regardless of cwd (root vs apps/agent)
 dotenv.config({ path: path.resolve(import.meta.dirname, "../../../.env") });
@@ -23,42 +23,9 @@ function getStreamIdArg(): string | undefined {
 
 async function main(): Promise<void> {
   if (isCheckScheduleMode()) {
-    const now = new Date();
-    const streams = await listEnabledStreamsForScheduler();
-    console.log(`[Schedule] Checking ${streams.length} enabled Majara stream(s)...`);
-
-    let failedStreams = 0;
-
-    for (const stream of streams) {
-      const check = isScheduleDue(stream.schedule, now);
-      console.log(`[Schedule][${stream.id}] due=${check.due} — ${check.reason}`);
-
-      if (!check.due) {
-        continue;
-      }
-
-      try {
-        const result = await runNewsletterPipeline({
-          dryRun: false,
-          triggeredBy: "schedule",
-          streamId: stream.id,
-        });
-
-        if (result.telemetry.status === "success") {
-          await markScheduledRun(new Date().toISOString(), stream.id);
-          console.log(`[Schedule][${stream.id}] Updated lastScheduledRunAt in Neon Postgres.`);
-        }
-      } catch (error) {
-        failedStreams += 1;
-        console.error(
-          `[Schedule][${stream.id}] Failed scheduled run:`,
-          error instanceof Error ? error.message : error,
-        );
-      }
-    }
-
-    if (failedStreams > 0) {
-      throw new Error(`${failedStreams} scheduled stream(s) failed.`);
+    const summary = await runScheduledChecks({ triggeredBy: "schedule" });
+    if (summary.failedCount > 0) {
+      throw new Error(`${summary.failedCount} scheduled stream(s) failed.`);
     }
     return;
   }

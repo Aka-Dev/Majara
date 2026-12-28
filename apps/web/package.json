@@ -13,6 +13,7 @@
     "@newsletter/agent": "*",
     "@newsletter/core": "*",
     "@newsletter/db": "*",
+    "@vercel/schedules": "^0.1.0",
     "better-auth": "^1.3.0",
     "clsx": "^2.1.1",
     "dotenv": "^16.4.7",
