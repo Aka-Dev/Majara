@@ -11,11 +11,13 @@ const WEEKDAY_MAP: Record<string, number> = {
 };
 
 const SHORT_DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const SCHEDULE_WINDOW_MINUTES = 60;
 
 export interface LocalDateParts {
   dateKey: string; // YYYY-MM-DD in the target timezone
   dayOfWeek: number; // 0 (Sun) .. 6 (Sat)
   hour: number; // 0 .. 23
+  minute: number; // 0 .. 59
 }
 
 /**
@@ -30,6 +32,7 @@ export function getLocalDateParts(date: Date, timezone: string): LocalDateParts 
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
+    minute: "2-digit",
     hour12: false,
   });
 
@@ -42,12 +45,14 @@ export function getLocalDateParts(date: Date, timezone: string): LocalDateParts 
   const day = byType.get("day") ?? "01";
   const rawHour = Number.parseInt(byType.get("hour") ?? "0", 10);
   const hour = rawHour === 24 ? 0 : rawHour;
+  const minute = Number.parseInt(byType.get("minute") ?? "0", 10);
   const dayOfWeek = WEEKDAY_MAP[weekdayStr] ?? 0;
 
   return {
     dateKey: `${year}-${month}-${day}`,
     dayOfWeek,
     hour,
+    minute,
   };
 }
 
@@ -71,7 +76,8 @@ export function formatScheduleSummary(schedule: ScheduleConfig | ScheduleConfigI
     return "Paused";
   }
 
-  const timeLabel = `${String(schedule.hour).padStart(2, "0")}:00 ${schedule.timezone}`;
+  const minute = schedule.minute ?? 0;
+  const timeLabel = `${String(schedule.hour).padStart(2, "0")}:${String(minute).padStart(2, "0")} ${schedule.timezone}`;
   const frequency = schedule.frequency ?? "weekly";
 
   if (frequency === "daily") {
@@ -84,8 +90,9 @@ export function formatScheduleSummary(schedule: ScheduleConfig | ScheduleConfigI
 }
 
 /**
- * Pure predicate used by the hourly dispatcher to determine whether a stream
- * should run right now (supporting daily, weekly, and custom multi-day schedules).
+ * Pure predicate used by the scheduled dispatcher to determine whether a stream
+ * should run right now (supporting daily, weekly, and custom multi-day schedules
+ * with hour + minute precision and a catch-up window for cron jitter).
  */
 export function isScheduleDue(
   schedule: ScheduleConfig | ScheduleConfigInput,
@@ -104,32 +111,76 @@ export function isScheduleDue(
   }
 
   const frequency = schedule.frequency ?? "weekly";
+  const scheduledMinute = schedule.minute ?? 0;
+  const scheduledTotalMinutes = schedule.hour * 60 + scheduledMinute;
+  const currentTotalMinutes = currentLocal.hour * 60 + currentLocal.minute;
+  const scheduledTimeStr = `${String(schedule.hour).padStart(2, "0")}:${String(scheduledMinute).padStart(2, "0")}`;
+  const currentTimeStr = `${String(currentLocal.hour).padStart(2, "0")}:${String(currentLocal.minute).padStart(2, "0")}`;
+  const allowedDays = frequency === "daily" ? null : resolveAllowedDays(schedule);
 
-  if (frequency !== "daily") {
-    const allowedDays = resolveAllowedDays(schedule);
-    if (!allowedDays.includes(currentLocal.dayOfWeek)) {
+  let targetDateKey: string | null = null;
+  const sameDayDiff = currentTotalMinutes - scheduledTotalMinutes;
+
+  if (sameDayDiff >= 0 && sameDayDiff < SCHEDULE_WINDOW_MINUTES) {
+    if (allowedDays && !allowedDays.includes(currentLocal.dayOfWeek)) {
       return {
         due: false,
         reason: `Local day ${currentLocal.dayOfWeek} is not in configured days [${allowedDays.join(", ")}] (${schedule.timezone}).`,
       };
     }
+    targetDateKey = currentLocal.dateKey;
+  } else {
+    const minutesPerDay = 24 * 60;
+    const rolloverOverflow = scheduledTotalMinutes + SCHEDULE_WINDOW_MINUTES - minutesPerDay;
+    if (rolloverOverflow > 0 && currentTotalMinutes < rolloverOverflow) {
+      const elapsedMinutes = minutesPerDay - scheduledTotalMinutes + currentTotalMinutes;
+      const scheduledDayInstant = new Date(now.getTime() - elapsedMinutes * 60_000);
+      const prevLocal = getLocalDateParts(scheduledDayInstant, schedule.timezone);
+      if (allowedDays && !allowedDays.includes(prevLocal.dayOfWeek)) {
+        return {
+          due: false,
+          reason: `Local day ${prevLocal.dayOfWeek} is not in configured days [${allowedDays.join(", ")}] (${schedule.timezone}).`,
+        };
+      }
+      targetDateKey = prevLocal.dateKey;
+    }
   }
 
-  if (currentLocal.hour !== schedule.hour) {
+  if (!targetDateKey) {
+    if (allowedDays && !allowedDays.includes(currentLocal.dayOfWeek)) {
+      return {
+        due: false,
+        reason: `Local day ${currentLocal.dayOfWeek} is not in configured days [${allowedDays.join(", ")}] (${schedule.timezone}).`,
+      };
+    }
     return {
       due: false,
-      reason: `Local hour ${currentLocal.hour} does not match configured hour ${schedule.hour} (${schedule.timezone}).`,
+      reason: `Local time ${currentTimeStr} is outside configured window starting at ${scheduledTimeStr} (${schedule.timezone}).`,
     };
   }
 
   if (schedule.lastScheduledRunAt) {
     const lastRunDate = new Date(schedule.lastScheduledRunAt);
     if (!Number.isNaN(lastRunDate.getTime())) {
-      const lastLocal = getLocalDateParts(lastRunDate, schedule.timezone);
-      if (lastLocal.dateKey === currentLocal.dateKey) {
+      const elapsedSinceLastRunMs = now.getTime() - lastRunDate.getTime();
+      if (elapsedSinceLastRunMs >= 0 && elapsedSinceLastRunMs < SCHEDULE_WINDOW_MINUTES * 60_000) {
         return {
           due: false,
-          reason: `Already ran today (${currentLocal.dateKey}) in ${schedule.timezone}.`,
+          reason: `Already ran recently (${targetDateKey}) in ${schedule.timezone}.`,
+        };
+      }
+
+      const lastLocal = getLocalDateParts(lastRunDate, schedule.timezone);
+      const lastLocalMinutes = lastLocal.hour * 60 + lastLocal.minute;
+      const isSpilloverOfPreviousDay =
+        lastLocal.dateKey === targetDateKey &&
+        lastLocalMinutes < SCHEDULE_WINDOW_MINUTES &&
+        scheduledTotalMinutes > 24 * 60 - SCHEDULE_WINDOW_MINUTES;
+
+      if (lastLocal.dateKey === targetDateKey && !isSpilloverOfPreviousDay) {
+        return {
+          due: false,
+          reason: `Already ran today (${targetDateKey}) in ${schedule.timezone}.`,
         };
       }
     }
@@ -137,6 +188,6 @@ export function isScheduleDue(
 
   return {
     due: true,
-    reason: `Matched ${frequency} scheduled window (${currentLocal.dateKey} hour ${currentLocal.hour} in ${schedule.timezone}).`,
+    reason: `Matched ${frequency} scheduled window (${targetDateKey} ${scheduledTimeStr}, checked at ${currentTimeStr} in ${schedule.timezone}).`,
   };
 }

@@ -78,7 +78,10 @@ export function DeliveryStudioClient({
 }: DeliveryStudioClientProps) {
   const router = useRouter();
   const [channels, setChannels] = useState<ChannelsConfig>(initialChannels);
-  const [schedule, setSchedule] = useState<ScheduleConfig>(initialSchedule);
+  const [schedule, setSchedule] = useState<ScheduleConfig>(() => ({
+    ...initialSchedule,
+    minute: initialSchedule.minute ?? 0,
+  }));
   const [design, setDesign] = useState<EmailDesignConfig>(initialDesign);
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
 
@@ -135,7 +138,7 @@ export function DeliveryStudioClient({
     setSavingSection(null);
     setFeedback(
       res.ok
-        ? { ok: true, text: "Schedule saved. Automated runs check every hour." }
+        ? { ok: true, text: "Schedule saved. Automated runs check every 15 minutes." }
         : { ok: false, text: res.error || "Failed to save schedule." },
     );
     if (res.ok) router.refresh();
@@ -662,7 +665,7 @@ export function DeliveryStudioClient({
           {schedule.frequency === "daily" && (
             <div className="flex items-end">
               <div className="w-full rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800">
-                Runs every day at the selected local hour (ideal for Job Alerts).
+                Runs every day at the selected local time (ideal for Job Alerts).
               </div>
             </div>
           )}
@@ -694,19 +697,41 @@ export function DeliveryStudioClient({
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Hour (0–23)</label>
-            <select
-              value={schedule.hour}
-              onChange={(e) => setSchedule((p) => ({ ...p, hour: Number(e.target.value) }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h} value={h}>
-                  {String(h).padStart(2, "0")}:00
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label htmlFor="schedule-hour" className="block text-xs font-medium text-slate-600 mb-1">
+                Hour (0–23)
+              </label>
+              <select
+                id="schedule-hour"
+                value={schedule.hour}
+                onChange={(e) => setSchedule((p) => ({ ...p, hour: Number(e.target.value) }))}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                {Array.from({ length: 24 }, (_, h) => (
+                  <option key={h} value={h}>
+                    {String(h).padStart(2, "0")}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="schedule-minute" className="block text-xs font-medium text-slate-600 mb-1">
+                Minute (0–59)
+              </label>
+              <select
+                id="schedule-minute"
+                value={schedule.minute}
+                onChange={(e) => setSchedule((p) => ({ ...p, minute: Number(e.target.value) }))}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                {Array.from({ length: 60 }, (_, m) => (
+                  <option key={m} value={m}>
+                    {String(m).padStart(2, "0")}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>

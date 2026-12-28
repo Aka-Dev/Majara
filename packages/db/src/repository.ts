@@ -248,6 +248,7 @@ export async function ensureUserStarterWorkspace(
         dayOfWeek: 5,
         daysOfWeek: [5],
         hour: 18,
+        minute: 0,
         timezone: "Africa/Casablanca",
         lastScheduledRunAt: null,
       },
@@ -442,6 +443,7 @@ export async function createMajaraStream(
         dayOfWeek: 1,
         daysOfWeek: [1],
         hour: 8,
+        minute: 0,
         timezone: "Africa/Casablanca",
         lastScheduledRunAt: null,
       }
@@ -451,6 +453,7 @@ export async function createMajaraStream(
         dayOfWeek: 5,
         daysOfWeek: [5],
         hour: 18,
+        minute: 0,
         timezone: "Africa/Casablanca",
         lastScheduledRunAt: null,
       };

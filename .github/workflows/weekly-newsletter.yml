@@ -2,8 +2,8 @@ name: Weekly AI Newsletter
 
 on:
   schedule:
-    # Runs a lightweight hourly check against the dynamic schedule stored in Neon Postgres
-    - cron: "0 * * * *"
+    # Runs a lightweight check every 15 minutes against the dynamic schedule stored in Neon Postgres
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:

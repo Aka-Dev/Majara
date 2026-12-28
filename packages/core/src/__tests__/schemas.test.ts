@@ -95,7 +95,7 @@ describe("EmailDesignConfigSchema", () => {
 });
 
 describe("ScheduleConfigSchema & ChannelsConfigSchema V2->V3 compatibility", () => {
-  it("normalizes legacy V2 weekly schedule objects without frequency/daysOfWeek", () => {
+  it("normalizes legacy V2 weekly schedule objects without frequency/daysOfWeek/minute", () => {
     const parsed = ScheduleConfigSchema.parse({
       enabled: true,
       dayOfWeek: 3,
@@ -105,6 +105,39 @@ describe("ScheduleConfigSchema & ChannelsConfigSchema V2->V3 compatibility", () 
     assert.equal(parsed.frequency, "weekly");
     assert.equal(parsed.dayOfWeek, 3);
     assert.deepEqual(parsed.daysOfWeek, [3]);
+    assert.equal(parsed.minute, 0);
+  });
+
+  it("validates minute bounds (0-59)", () => {
+    const valid = ScheduleConfigSchema.safeParse({
+      enabled: true,
+      frequency: "daily",
+      hour: 10,
+      minute: 45,
+      timezone: "Africa/Casablanca",
+    });
+    assert.equal(valid.success, true);
+    if (valid.success) {
+      assert.equal(valid.data.minute, 45);
+    }
+
+    const tooHigh = ScheduleConfigSchema.safeParse({
+      enabled: true,
+      frequency: "daily",
+      hour: 10,
+      minute: 60,
+      timezone: "Africa/Casablanca",
+    });
+    assert.equal(tooHigh.success, false);
+
+    const negative = ScheduleConfigSchema.safeParse({
+      enabled: true,
+      frequency: "daily",
+      hour: 10,
+      minute: -1,
+      timezone: "Africa/Casablanca",
+    });
+    assert.equal(negative.success, false);
   });
 
   it("deduplicates and sorts custom_days daysOfWeek", () => {

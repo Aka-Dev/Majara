@@ -146,6 +146,7 @@ export const ScheduleConfigSchema = z
     dayOfWeek: z.number().int().min(0).max(6).default(5), // 0 = Sunday ... 5 = Friday ... 6 = Saturday
     daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
     hour: z.number().int().min(0).max(23),
+    minute: z.number().int().min(0).max(59).default(0),
     timezone: z.string().min(1),
     lastScheduledRunAt: z.string().nullable().optional(),
   })
@@ -171,6 +172,7 @@ export const DEFAULT_SCHEDULE_CONFIG: ScheduleConfig = {
   dayOfWeek: 5, // Friday
   daysOfWeek: [5],
   hour: 18,
+  minute: 0,
   timezone: "UTC",
   lastScheduledRunAt: null,
 };
